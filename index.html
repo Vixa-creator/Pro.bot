@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#00ff88">
+<title>PO AutoBot</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #080c0e;
+    --surface:  #0e1419;
+    --card:     #111820;
+    --border:   #1e2d38;
+    --accent:   #00ff88;
+    --accent2:  #00c8ff;
+    --red:      #ff2952;
+    --yellow:   #ffb800;
+    --text:     #d4eaf7;
+    --muted:    #4a6a80;
+    --mono:     'Share Tech Mono', monospace;
+    --sans:     'Rajdhani', sans-serif;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+    padding-bottom: 80px;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(8,12,14,0.95);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .header-left { display: flex; align-items: center; gap: 10px; }
+  .logo-icon {
+    width: 34px; height: 34px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 900; color: #000;
+  }
+  .header h1 { font-size: 17px; font-weight: 700; letter-spacing: 1px; }
+  .header span { font-size: 10px; color: var(--muted); font-family: var(--mono); }
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--red);
+    box-shadow: 0 0 8px var(--red);
+    transition: all .4s;
+  }
+  .status-dot.online { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex; border-bottom: 1px solid var(--border);
+    padding: 0 16px; background: var(--bg);
+    position: sticky; top: 57px; z-index: 99;
+  }
+  .tab {
+    flex: 1; padding: 12px 0; text-align: center;
+    font-size: 12px; font-weight: 700; letter-spacing: 1.5px;
+    color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent;
+    transition: all .2s;
+  }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ── PAGES ── */
+  .page { display: none; padding: 14px 14px 0; }
+  .page.active { display: block; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 10px; font-weight: 700;
+    letter-spacing: 2px; color: var(--muted);
+    font-family: var(--mono);
+  }
+  .card-body { padding: 14px; }
+
+  /* ── INPUTS ── */
+  .input-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; font-family: var(--mono); }
+  .input {
+    width: 100%; background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text);
+    padding: 12px 14px; font-size: 13px;
+    font-family: var(--mono);
+    outline: none; -webkit-appearance: none;
+    transition: border .2s;
+  }
+  .input:focus { border-color: var(--accent); }
+  .input-group { margin-bottom: 12px; }
+
+  /* ── TOGGLE ── */
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 0;
+  }
+  .toggle-label { font-size: 13px; font-weight: 600; }
+  .toggle-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .toggle {
+    position: relative; width: 46px; height: 26px;
+    background: var(--border); border-radius: 13px;
+    cursor: pointer; transition: background .3s;
+    flex-shrink: 0;
+  }
+  .toggle.on { background: var(--accent); }
+  .toggle::after {
+    content:''; position:absolute;
+    width:20px; height:20px; border-radius:50%;
+    background:#fff; top:3px; left:3px;
+    transition: transform .3s;
+    box-shadow: 0 1px 4px rgba(0,0,0,.4);
+  }
+  .toggle.on::after { transform: translateX(20px); }
+
+  /* ── BUTTON ── */
+  .btn {
+    width: 100%; padding: 14px;
+    border-radius: 10px; border: none;
+    font-family: var(--sans); font-size: 15px;
+    font-weight: 700; letter-spacing: 1.5px;
+    cursor: pointer; transition: all .2s;
+    -webkit-appearance: none;
+  }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:active { transform: scale(0.97); background: #00cc6a; }
+  .btn-danger  { background: var(--red);   color: #fff; }
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  /* ── SIGNAL BIG ── */
+  .signal-main {
+    text-align: center; padding: 20px 0 10px;
+  }
+  .signal-badge {
+    display: inline-block;
+    font-family: var(--mono); font-size: 36px; font-weight: 900;
+    letter-spacing: 3px;
+    padding: 12px 30px; border-radius: 12px;
+    background: var(--surface);
+    border: 2px solid var(--muted);
+    color: var(--muted);
+    transition: all .3s;
+  }
+  .signal-badge.call {
+    color: var(--accent); border-color: var(--accent);
+    text-shadow: 0 0 20px var(--accent);
+    box-shadow: 0 0 30px rgba(0,255,136,.15);
+  }
+  .signal-badge.put {
+    color: var(--red); border-color: var(--red);
+    text-shadow: 0 0 20px var(--red);
+    box-shadow: 0 0 30px rgba(255,41,82,.15);
+  }
+
+  /* ── CONFIDENCE BAR ── */
+  .conf-bar-wrap {
+    margin: 14px 0;
+  }
+  .conf-bar-track {
+    height: 6px; background: var(--border);
+    border-radius: 3px; overflow: hidden;
+  }
+  .conf-bar-fill {
+    height: 100%; width: 0%; border-radius: 3px;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    transition: width .5s cubic-bezier(.4,0,.2,1);
+  }
+  .conf-row {
+    display: flex; justify-content: space-between;
+    font-size: 11px; color: var(--muted); margin-bottom: 6px;
+    font-family: var(--mono);
+  }
+
+  /* ── INDICATORS GRID ── */
+  .ind-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  }
+  .ind-cell {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 8px; text-align: center;
+  }
+  .ind-name { font-size: 10px; color: var(--muted); font-family: var(--mono); margin-bottom: 4px; }
+  .ind-icon { font-size: 20px; line-height: 1; }
+  .ind-weight { font-size: 9px; color: var(--yellow); margin-top: 3px; font-family: var(--mono); }
+
+  /* ── STATS GRID ── */
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(2,1fr); gap: 10px;
+    margin-bottom: 12px;
+  }
+  .stat-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px; text-align: center;
+  }
+  .stat-val { font-family: var(--mono); font-size: 24px; font-weight: 700; }
+  .stat-lbl { font-size: 10px; color: var(--muted); margin-top: 3px; letter-spacing: 1.5px; }
+
+  /* ── MINI CHART ── */
+  #chart-svg { width: 100%; height: 100px; display: block; }
+
+  /* ── TRADE HISTORY ── */
+  .trade-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
+  }
+  .trade-item:last-child { border-bottom: none; }
+  .trade-dir {
+    font-family: var(--mono); font-size: 13px; font-weight: 700;
+    width: 65px;
+  }
+  .trade-dir.call { color: var(--accent); }
+  .trade-dir.put  { color: var(--red); }
+  .trade-result {
+    font-family: var(--mono); font-size: 12px; font-weight: 700;
+    padding: 3px 10px; border-radius: 6px;
+  }
+  .trade-result.win  { background: rgba(0,255,136,.12); color: var(--accent); }
+  .trade-result.loss { background: rgba(255,41,82,.12);  color: var(--red); }
+  .trade-meta { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+
+  /* ── TRADE BUTTONS ── */
+  .trade-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn-call {
+    padding: 18px; border-radius: 12px; border: none;
+    background: rgba(0,255,136,.12);
+    border: 2px solid var(--accent);
+    color: var(--accent); font-family: var(--sans);
+    font-size: 18px; font-weight: 700; cursor: pointer;
+    letter-spacing: 2px; transition: all .15s;
+  }
+  .btn-call:active { background: rgba(0,255,136,.25); transform: scale(.97); }
+  .btn-put {
+    padding: 18px; border-radius: 12px; border: none;
+    background: rgba(255,41,82,.12);
+    border: 2px solid var(--red);
+    color: var(--red); font-family: var(--sans);
+    font-size: 18px; font-weight: 700; cursor: pointer;
+    letter-spacing: 2px; transition: all .15s;
+  }
+  .btn-put:active { background: rgba(255,41,82,.25); transform: scale(.97); }
+
+  /* ── LOG ── */
+  .log-container {
+    background: var(--bg); border-radius: 8px;
+    height: 200px; overflow-y: auto;
+    padding: 10px; font-family: var(--mono); font-size: 11px;
+    line-height: 1.7; color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .log-line.ok     { color: var(--accent); }
+  .log-line.err    { color: var(--red); }
+  .log-line.info   { color: var(--accent2); }
+  .log-line.trade  { color: var(--yellow); }
+
+  /* ── ACTIVE TRADE OVERLAY ── */
+  .active-trade-banner {
+    display: none;
+    background: linear-gradient(135deg, rgba(0,255,136,.08), rgba(0,200,255,.06));
+    border: 1px solid rgba(0,255,136,.3);
+    border-radius: 12px; padding: 14px;
+    text-align: center; margin-bottom: 10px;
+  }
+  .active-trade-banner.visible { display: block; }
+  .trade-countdown {
+    font-family: var(--mono); font-size: 28px;
+    font-weight: 700; color: var(--accent);
+  }
+
+  /* ── PRICE TICKER ── */
+  .price-ticker {
+    font-family: var(--mono); font-size: 26px;
+    font-weight: 700; color: var(--text);
+    text-align: center; padding: 10px 0;
+  }
+  .price-change { font-size: 13px; margin-left: 8px; }
+  .price-change.up { color: var(--accent); }
+  .price-change.dn { color: var(--red); }
+
+  /* ── SCROLL ── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* ── PULSE ANIMATION ── */
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+  .pulse { animation: pulse 1.5s infinite; }
+
+  /* ── INSTALL BANNER ── */
+  #install-banner {
+    display: none;
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding: 14px 16px;
+    display: flex; align-items: center; gap: 12px; z-index: 200;
+  }
+  #install-banner p { flex: 1; font-size: 13px; }
+  #install-banner p span { color: var(--muted); font-size: 11px; display: block; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <div class="logo-icon">⚡</div>
+    <div>
+      <h1>PO AutoBot</h1>
+      <span id="mode-label">NON CONNECTÉ</span>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <span id="balance-display" style="font-family:var(--mono);font-size:13px;color:var(--accent)">$0.00</span>
+    <div class="status-dot" id="status-dot"></div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="showTab('trade')"   id="tab-trade">TRADE</div>
+  <div class="tab"        onclick="showTab('signal')"  id="tab-signal">SIGNAL</div>
+  <div class="tab"        onclick="showTab('config')"  id="tab-config">CONFIG</div>
+  <div class="tab"        onclick="showTab('history')" id="tab-history">HISTORIQUE</div>
+</div>
+
+<!-- ════════════════ PAGE: TRADE ════════════════ -->
+<div class="page active" id="page-trade">
+
+  <!-- Price -->
+  <div class="card">
+    <div class="card-header">EUR/USD · OTC · 1MIN</div>
+    <div class="card-body" style="padding:10px 14px;">
+      <div class="price-ticker">
+        <span id="price-display">1.08425</span>
+        <span class="price-change up" id="price-change">+0.00000</span>
+      </div>
+      <div id="chart-wrap" style="margin-top:4px;">
+        <svg id="chart-svg" viewBox="0 0 300 100" preserveAspectRatio="none"></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Active trade banner -->
+  <div class="active-trade-banner" id="active-banner">
+    <div style="font-size:11px;color:var(--muted);letter-spacing:2px;font-family:var(--mono)">TRADE EN COURS</div>
+    <div class="trade-countdown" id="trade-countdown">60s</div>
+    <div id="trade-dir-banner" style="font-size:18px;font-weight:700;margin-top:4px;">—</div>
+  </div>
+
+  <!-- Signal quick view -->
+  <div class="card">
+    <div class="card-header">SIGNAL ACTUEL</div>
+    <div class="card-body" style="text-align:center;padding:14px;">
+      <div class="signal-badge" id="signal-main-badge">ATTENDRE</div>
+      <div class="conf-bar-wrap">
+        <div class="conf-row">
+          <span>CONFIANCE</span>
+          <span id="conf-pct-trade">0%</span>
+        </div>
+        <div class="conf-bar-track">
+          <div class="conf-bar-fill" id="conf-bar-trade"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manual trade -->
+  <div class="card">
+    <div class="card-header">TRADE MANUEL</div>
+    <div class="card-body">
+      <div class="trade-btns" style="margin-bottom:10px;">
+        <button class="btn-call" onclick="manualTrade('CALL')">CALL ▲</button>
+        <button class="btn-put"  onclick="manualTrade('PUT')">PUT ▼</button>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <div style="flex:1">
+          <div class="input-label">MISE ($)</div>
+          <input class="input" type="number" id="stake-input" value="1" min="1" step="1">
+        </div>
+        <div style="flex:1">
+          <div class="input-label">EXPIRY (s)</div>
+          <input class="input" type="number" id="expiry-input" value="60" min="30" step="30">
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ PAGE: SIGNAL ════════════════ -->
+<div class="page" id="page-signal">
+
+  <!-- Big signal -->
+  <div class="card">
+    <div class="card-header">ANALYSE TEMPS RÉEL</div>
+    <div class="card-body">
+      <div class="signal-main">
+        <div class="signal-badge" id="signal-badge-big">ATTENDRE</div>
+        <div style="margin-top:12px;">
+          <div class="conf-row">
+            <span>CONFIANCE GLOBALE</span>
+            <span id="conf-pct-sig">0%</span>
+          </div>
+          <div class="conf-bar-track">
+            <div class="conf-bar-fill" id="conf-bar-sig"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Indicators -->
+  <div class="card">
+    <div class="card-header">INDICATEURS · AUTO-POIDS</div>
+    <div class="card-body">
+      <div class="ind-grid" id="ind-grid">
+        <!-- filled by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Auto trade toggle -->
+  <div class="card">
+    <div class="card-header">AUTOMATISATION</div>
+    <div class="card-body">
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-label">Auto-Trade</div>
+          <div class="toggle-sub">Trade automatiquement sur signal fort</div>
+        </div>
+        <div class="toggle" id="auto-toggle" onclick="toggleAuto()"></div>
+      </div>
+      <div class="toggle-row" style="border-top:1px solid var(--border);padding-top:10px;margin-top:4px;">
+        <div>
+          <div class="toggle-label">Compte DÉMO</div>
+          <div class="toggle-sub">Utiliser le solde de démonstration</div>
+        </div>
+        <div class="toggle on" id="demo-toggle" onclick="toggleDemo()"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ PAGE: CONFIG ════════════════ -->
+<div class="page" id="page-config">
+
+  <div class="card">
+    <div class="card-header">CONNEXION POCKET OPTION</div>
+    <div class="card-body">
+      <div class="input-group">
+        <div class="input-label">SSID (cookie user_auth)</div>
+        <input class="input" type="password" id="ssid-input" placeholder="Colle ton SSID ici...">
+      </div>
+      <div style="background:rgba(0,200,255,.06);border:1px solid rgba(0,200,255,.2);border-radius:8px;padding:12px;margin-bottom:14px;">
+        <div style="font-size:12px;font-weight:700;color:var(--accent2);margin-bottom:6px;">📖 Comment trouver ton SSID</div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.7;">
+          1. Connecte-toi sur <b style="color:var(--text)">po.market</b> depuis PC<br>
+          2. Appuie sur <b style="color:var(--text)">F12</b> → onglet Application<br>
+          3. Cookies → po.market<br>
+          4. Copie la valeur de <b style="color:var(--accent)">user_auth</b>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="connectBot()" id="connect-btn">CONNECTER</button>
+      <button class="btn btn-outline" onclick="disconnectBot()" style="margin-top:8px;" id="disconnect-btn">DÉCONNECTER</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">PARAMÈTRES BOT</div>
+    <div class="card-body">
+      <div class="input-group">
+        <div class="input-label">PAIRE D'ACTIF</div>
+        <select class="input" id="asset-select" style="appearance:none;">
+          <option value="EURUSD_otc">EUR/USD OTC</option>
+          <option value="GBPUSD_otc">GBP/USD OTC</option>
+          <option value="USDJPY_otc">USD/JPY OTC</option>
+          <option value="EURGBP_otc">EUR/GBP OTC</option>
+          <option value="#BTC_otc">BTC/USD OTC</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <div class="input-label">CONFIANCE MINIMUM (%)</div>
+        <input class="input" type="number" id="conf-min-input" value="60" min="50" max="95">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">LOG SYSTÈME</div>
+    <div class="card-body" style="padding:10px;">
+      <div class="log-container" id="log-box"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════ PAGE: HISTORY ════════════════ -->
+<div class="page" id="page-history">
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-val" style="color:var(--accent)" id="stat-winrate">—</div>
+      <div class="stat-lbl">WIN RATE</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" style="color:var(--accent2)" id="stat-total">0</div>
+      <div class="stat-lbl">TOTAL TRADES</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" style="color:var(--accent)" id="stat-wins">0</div>
+      <div class="stat-lbl">VICTOIRES</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" style="color:var(--red)" id="stat-losses">0</div>
+      <div class="stat-lbl">DÉFAITES</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">DERNIERS TRADES</div>
+    <div class="card-body" id="trade-list">
+      <div style="text-align:center;color:var(--muted);font-size:13px;padding:20px 0;">
+        Aucun trade pour le moment
+      </div>
+    </div>
+  </div>
+
+  <div style="text-align:center;margin-top:6px;">
+    <button class="btn btn-outline" onclick="clearHistory()" style="width:auto;padding:10px 24px;font-size:12px;">
+      EFFACER L'HISTORIQUE
+    </button>
+  </div>
+</div>
+
+<!-- ═══════════════ JAVASCRIPT ═══════════════════ -->
+<script>
+// ─── STATE ─────────────────────────────────────────────────────────────────
+const S = {
+  ws: null,
+  connected: false,
+  demo: true,
+  autoTrade: false,
+  candles: [],
+  trades: JSON.parse(localStorage.getItem('po_trades')||'[]'),
+  wins: 0, total: 0,
+  activeTrade: null,
+  weights: {RSI:1,BB:1,MACD:1,Stoch:1,EMA:1,ATR:.5},
+  balance: 0,
+  lastSignal: null,
+  trend: 1,
+  trendAge: 0,
+  // simulate when no real WS
+  simMode: false,
+  simInterval: null,
+};
+
+// ─── SEED CANDLES ──────────────────────────────────────────────────────────
+function seedCandles(n=120){
+  const c=[{open:1.0842,high:1.0855,low:1.0830,close:1.0847,volume:1200}];
+  let t=1;
+  for(let i=1;i<n;i++){
+    if(Math.random()<.08)t=-t;
+    c.push(makeCandle(c[c.length-1],t));
+  }
+  return c;
+}
+function makeCandle(prev,trend){
+  const vol=.0008+Math.random()*.002;
+  const drift=trend*Math.random()*.0004;
+  const open=prev.close;
+  const close=open*(1+drift+(Math.random()-.5)*vol);
+  const hi=Math.max(open,close)*(1+Math.random()*vol*.4);
+  const lo=Math.min(open,close)*(1-Math.random()*vol*.4);
+  return{open,high:hi,low:lo,close,volume:500+Math.random()*2000};
+}
+
+// ─── INDICATORS ────────────────────────────────────────────────────────────
+function ema(arr,p){
+  if(!arr.length)return 0;
+  const k=2/(p+1);let e=arr[0];
+  for(let i=1;i<arr.length;i++)e=arr[i]*k+e*(1-k);
+  return e;
+}
+function rsi(closes,p=14){
+  if(closes.length<p+1)return 50;
+  let g=0,l=0;
+  for(let i=closes.length-p;i<closes.length;i++){
+    const d=closes[i]-closes[i-1];
+    d>0?g+=d:l-=d;
+  }
+  return 100-100/(1+g/(l||1e-9));
+}
+function bollingerBands(closes,p=20){
+  const sl=closes.slice(-p);
+  const m=sl.reduce((a,b)=>a+b,0)/sl.length;
+  const sd=Math.sqrt(sl.reduce((a,b)=>a+(b-m)**2,0)/sl.length);
+  return{up:m+2*sd,dn:m-2*sd,mid:m};
+}
+function macdCalc(closes){
+  if(closes.length<26)return{m:0,s:0};
+  const m=ema(closes.slice(-26),12)-ema(closes,26);
+  return{m,s:m*.9};
+}
+function stochCalc(candles,p=14){
+  const sl=candles.slice(-p);
+  const lo=Math.min(...sl.map(c=>c.low));
+  const hi=Math.max(...sl.map(c=>c.high));
+  if(hi===lo)return 50;
+  return((sl[sl.length-1].close-lo)/(hi-lo))*100;
+}
+function atrCalc(candles,p=14){
+  if(candles.length<2)return 0;
+  const sl=candles.slice(-p);
+  let sum=0,n=0;
+  for(let i=1;i<sl.length;i++){
+    sum+=Math.max(sl[i].high-sl[i].low,
+      Math.abs(sl[i].high-sl[i-1].close),
+      Math.abs(sl[i].low -sl[i-1].close));
+    n++;
+  }
+  return n?sum/n:0;
+}
+
+// ─── SIGNAL ENGINE ─────────────────────────────────────────────────────────
+function computeSignal(candles){
+  if(candles.length<30)return{signal:'WAIT',conf:0,scores:{}};
+  const closes=candles.map(c=>c.close);
+  const r=rsi(closes);
+  const bb=bollingerBands(closes);
+  const mc=macdCalc(closes);
+  const sk=stochCalc(candles);
+  const e9=ema(closes,9),e21=ema(closes,21);
+  const at=atrCalc(candles);
+  const price=closes[closes.length-1];
+  const atrPct=at/price*100;
+  if(atrPct<.003)return{signal:'WAIT',conf:0,scores:{}};
+  const scores={
+    RSI:  r<35?1:(r>65?-1:0),
+    BB:   price<bb.dn?1:(price>bb.up?-1:0),
+    MACD: mc.m>mc.s?1:-1,
+    Stoch:sk<25?1:(sk>75?-1:0),
+    EMA:  e9>e21?1:-1,
+    ATR:  atrPct>.02?1:0,
+  };
+  const W=S.weights;
+  const total=Object.keys(scores).reduce((s,k)=>s+scores[k]*W[k],0);
+  const maxW=Object.values(W).reduce((a,b)=>a+b,0);
+  const norm=total/maxW;
+  const conf=Math.min(Math.abs(norm)*100,100);
+  const minConf=parseInt(document.getElementById('conf-min-input').value)||60;
+  let signal='WAIT';
+  if(norm>.28&&conf>minConf)signal='CALL';
+  if(norm<-.28&&conf>minConf)signal='PUT';
+  return{signal,conf,scores,norm};
+}
+
+function updateWeights(scores,norm,result){
+  for(const k in scores){
+    const aligned=scores[k]*norm>0;
+    if(result==='WIN') S.weights[k]+=aligned?.12:-.06;
+    else               S.weights[k]+=aligned?-.08:.04;
+    S.weights[k]=Math.max(.1,Math.min(3,S.weights[k]));
+  }
+}
+
+// ─── UI UPDATES ────────────────────────────────────────────────────────────
+function refreshSignalUI(sig){
+  S.lastSignal=sig;
+  const{signal,conf,scores}=sig;
+  const badge1=document.getElementById('signal-main-badge');
+  const badge2=document.getElementById('signal-badge-big');
+  const labels={'CALL':'CALL ▲','PUT':'PUT ▼','WAIT':'ATTENDRE'};
+  const txt=labels[signal]||'ATTENDRE';
+  [badge1,badge2].forEach(el=>{
+    el.textContent=txt;
+    el.className='signal-badge'+(signal==='CALL'?' call':signal==='PUT'?' put':'');
+  });
+  ['conf-bar-trade','conf-bar-sig'].forEach(id=>{
+    document.getElementById(id).style.width=conf+'%';
+  });
+  ['conf-pct-trade','conf-pct-sig'].forEach(id=>{
+    document.getElementById(id).textContent=conf.toFixed(0)+'%';
+  });
+  // Indicators
+  const grid=document.getElementById('ind-grid');
+  if(scores&&Object.keys(scores).length){
+    grid.innerHTML='';
+    const em={1:'🟢',-1:'🔴',0:'⚪'};
+    for(const k in scores){
+      const w=S.weights[k]||1;
+      grid.innerHTML+=`
+        <div class="ind-cell">
+          <div class="ind-name">${k}</div>
+          <div class="ind-icon">${em[scores[k]]||'⚪'}</div>
+          <div class="ind-weight">w:${w.toFixed(1)}</div>
+        </div>`;
+    }
+  }
+}
+
+function refreshPriceUI(candles){
+  if(!candles.length)return;
+  const last=candles[candles.length-1];
+  const prev=candles.length>1?candles[candles.length-2].close:last.close;
+  const diff=last.close-prev;
+  document.getElementById('price-display').textContent=last.close.toFixed(5);
+  const chEl=document.getElementById('price-change');
+  chEl.textContent=(diff>=0?'+':'')+diff.toFixed(5);
+  chEl.className='price-change '+(diff>=0?'up':'dn');
+  drawChart(candles.slice(-50));
+}
+
+function drawChart(candles){
+  const svg=document.getElementById('chart-svg');
+  const W=300,H=100;
+  const lo=Math.min(...candles.map(c=>c.low));
+  const hi=Math.max(...candles.map(c=>c.high));
+  const pY=v=>H-((v-lo)/(hi-lo+1e-9))*(H-8)-2;
+  const cw=W/candles.length;
+  let paths='';
+  candles.forEach((c,i)=>{
+    const x=i*cw+cw/2;
+    const bull=c.close>=c.open;
+    const col=bull?'#00ff88':'#ff2952';
+    const oy=Math.min(pY(c.open),pY(c.close));
+    const h2=Math.max(1,Math.abs(pY(c.open)-pY(c.close)));
+    paths+=`<line x1="${x}" y1="${pY(c.high)}" x2="${x}" y2="${pY(c.low)}" stroke="${col}" stroke-width="1"/>`;
+    paths+=`<rect x="${i*cw+1}" y="${oy}" width="${cw-2}" height="${h2}" fill="${col}"/>`;
+  });
+  svg.innerHTML=paths;
+}
+
+// ─── LOG ───────────────────────────────────────────────────────────────────
+function log(msg,type=''){
+  const box=document.getElementById('log-box');
+  const ts=new Date().toLocaleTimeString();
+  const line=document.createElement('div');
+  line.className='log-line '+(type||'');
+  line.textContent=`[${ts}] ${msg}`;
+  box.appendChild(line);
+  box.scrollTop=box.scrollHeight;
+}
+
+// ─── STATS ─────────────────────────────────────────────────────────────────
+function recalcStats(){
+  const trades=S.trades;
+  const wins=trades.filter(t=>t.result==='WIN').length;
+  const total=trades.length;
+  const wr=total?((wins/total)*100).toFixed(1)+'%':'—';
+  document.getElementById('stat-winrate').textContent=wr;
+  document.getElementById('stat-total').textContent=total;
+  document.getElementById('stat-wins').textContent=wins;
+  document.getElementById('stat-losses').textContent=total-wins;
+  renderTradeList();
+}
+
+function renderTradeList(){
+  const box=document.getElementById('trade-list');
+  if(!S.trades.length){
+    box.innerHTML='<div style="text-align:center;color:var(--muted);font-size:13px;padding:20px 0;">Aucun trade pour le moment</div>';
+    return;
+  }
+  box.innerHTML=S.trades.slice(0,30).map(t=>`
+    <div class="trade-item">
+      <span class="trade-dir ${t.dir.toLowerCase()}">${t.dir==='CALL'?'CALL ▲':'PUT ▼'}</span>
+      <span class="trade-meta">${t.entry}<br>${t.time}</span>
+      <span class="trade-meta">${t.conf}%</span>
+      <span class="trade-result ${t.result.toLowerCase()}">${t.result}</span>
+    </div>`).join('');
+}
+
+function clearHistory(){
+  S.trades=[];
+  localStorage.removeItem('po_trades');
+  recalcStats();
+}
+
+function saveTrades(){
+  localStorage.setItem('po_trades',JSON.stringify(S.trades.slice(0,100)));
+}
+
+// ─── TRADE EXECUTION ───────────────────────────────────────────────────────
+function executeTrade(dir){
+  if(S.activeTrade){log('⏳ Trade déjà en cours','err');return;}
+  const stake=parseFloat(document.getElementById('stake-input').value)||1;
+  const expiry=parseInt(document.getElementById('expiry-input').value)||60;
+  const price=S.candles.length?S.candles[S.candles.length-1].close:1.0842;
+  S.activeTrade={dir,entry:price.toFixed(5),scores:S.lastSignal?.scores||{},norm:S.lastSignal?.norm||0,conf:(S.lastSignal?.conf||0).toFixed(0)};
+
+  // WS send
+  if(S.connected&&S.ws){
+    const order={asset:document.getElementById('asset-select').value||'EURUSD_otc',amount:stake,action:dir.toLowerCase(),isDemo:S.demo?1:0,requestId:Date.now(),optionType:100,time:expiry};
+    try{S.ws.send('42'+JSON.stringify(['openOrder',order]));}catch(e){log('⚠️ Envoi échoué','err');}
+  } else {
+    log(`🚀 TRADE ${dir} | $${stake} | ${expiry}s [SIM]`,'trade');
+  }
+
+  // Show banner
+  const banner=document.getElementById('active-banner');
+  banner.classList.add('visible');
+  document.getElementById('trade-dir-banner').textContent=dir==='CALL'?'CALL ▲ ':'PUT ▼ ';
+  document.getElementById('trade-dir-banner').style.color=dir==='CALL'?'var(--accent)':'var(--red)';
+
+  let rem=expiry;
+  const cd=document.getElementById('trade-countdown');
+  const timer=setInterval(()=>{
+    rem--;cd.textContent=rem+'s';
+    if(rem<=0){
+      clearInterval(timer);
+      resolveTrade();
+    }
+  },1000);
+}
+
+function resolveTrade(){
+  if(!S.activeTrade)return;
+  const t=S.activeTrade;
+  if(!S.connected){
+    // Simulate result
+    const entryNum=parseFloat(t.entry);
+    const last=S.candles.length?S.candles[S.candles.length-1].close:entryNum;
+    const win=(t.dir==='CALL'&&last>entryNum)||(t.dir==='PUT'&&last<entryNum);
+    const result=win?'WIN':'LOSS';
+    updateWeights(t.scores,t.norm,result);
+    const record={dir:t.dir,entry:t.entry,result,conf:t.conf,time:new Date().toLocaleTimeString()};
+    S.trades.unshift(record);
+    saveTrades();
+    recalcStats();
+    log(`${result==='WIN'?'✅ WIN':'❌ LOSS'} | ${t.dir} | ${t.entry}`,(result==='WIN'?'ok':'err'));
+  }
+  S.activeTrade=null;
+  document.getElementById('active-banner').classList.remove('visible');
+}
+
+function manualTrade(dir){
+  if(!S.candles.length&&!S.simMode){log('⚠️ Lance la simulation d\'abord','err');return;}
+  executeTrade(dir);
+}
+
+// ─── AUTO TRADE ────────────────────────────────────────────────────────────
+function checkAutoTrade(sig){
+  if(!S.autoTrade||S.activeTrade)return;
+  if(sig.signal!=='WAIT'&&sig.conf>=(parseInt(document.getElementById('conf-min-input').value)||60)){
+    executeTrade(sig.signal);
+  }
+}
+
+// ─── SIMULATION (when no WS) ───────────────────────────────────────────────
+function startSim(){
+  S.candles=seedCandles(80);
+  S.simMode=true;
+  log('▶ Simulation démarrée (données synthétiques)','info');
+  S.simInterval=setInterval(()=>{
+    S.trendAge++;
+    if(S.trendAge>12&&Math.random()<.15){S.trend=-S.trend;S.trendAge=0;}
+    const newC=makeCandle(S.candles[S.candles.length-1],S.trend);
+    S.candles.push(newC);
+    if(S.candles.length>200)S.candles.shift();
+    refreshPriceUI(S.candles);
+    const sig=computeSignal(S.candles);
+    refreshSignalUI(sig);
+    checkAutoTrade(sig);
+  },1500);
+}
+
+function stopSim(){
+  if(S.simInterval){clearInterval(S.simInterval);S.simInterval=null;}
+  S.simMode=false;
+}
+
+// ─── WEBSOCKET ─────────────────────────────────────────────────────────────
+function connectBot(){
+  const ssid=document.getElementById('ssid-input').value.trim();
+  if(!ssid){
+    log('⚠️ SSID manquant — lancement en mode simulation','err');
+    startSim();
+    return;
+  }
+  log('🔌 Connexion à Pocket Option...','info');
+  const WS_URL='wss://api.po.market/socket.io/?EIO=4&transport=websocket';
+  try{
+    S.ws=new WebSocket(WS_URL);
+    S.ws.onopen=()=>{log('✅ WebSocket connecté','ok');};
+    S.ws.onmessage=e=>handleWS(e.data,ssid);
+    S.ws.onerror=err=>{log('⚠️ Erreur WS — bascule simulation','err');startSim();};
+    S.ws.onclose=()=>{log('🔌 Déconnecté','err');S.connected=false;updateStatusUI();};
+  }catch(e){log('⚠️ WS impossible — simulation activée','err');startSim();}
+}
+
+function handleWS(msg,ssid){
+  try{
+    if(msg==='2'){S.ws.send('3');return;}
+    if(msg.startsWith('0')){
+      const d=JSON.parse(msg.slice(1));
+      S.ws.send('40{"sid":"'+d.sid+'"}');
+      setTimeout(()=>{
+        const auth=JSON.stringify(['auth',{session:ssid,isDemo:S.demo?1:0}]);
+        S.ws.send('42'+auth);
+        log('🔐 Auth envoyée','info');
+      },300);
+      return;
+    }
+    if(!msg.startsWith('42'))return;
+    const [event,data]=JSON.parse(msg.slice(2));
+    if(event==='successauth'){
+      S.connected=true;updateStatusUI();
+      log('✅ Authentifié sur Pocket Option','ok');
+      S.ws.send('42'+JSON.stringify(['subscribeCandles',{asset:document.getElementById('asset-select').value||'EURUSD_otc',period:60}]));
+      S.ws.send('42'+JSON.stringify(['getBalance']));
+    }
+    else if(event==='updateBalance'){
+      const bal=data[S.demo?'demo':'real']||0;
+      S.balance=bal;
+      document.getElementById('balance-display').textContent='$'+parseFloat(bal).toFixed(2);
+    }
+    else if(event==='candles'||event==='newCandle'){
+      const c=parseCandle(data);
+      if(c){S.candles.push(c);if(S.candles.length>200)S.candles.shift();
+        refreshPriceUI(S.candles);
+        const sig=computeSignal(S.candles);
+        refreshSignalUI(sig);checkAutoTrade(sig);}
+    }
+    else if(event==='successopenOrder'){log(`📤 Trade ouvert #${data.id||'?'}`,'ok');}
+    else if(event==='successcloseOrder'){
+      const p=data.profit||0;
+      const result=p>0?'WIN':'LOSS';
+      updateWeights(S.activeTrade?.scores||{},S.activeTrade?.norm||0,result);
+      const record={dir:S.activeTrade?.dir||'?',entry:S.activeTrade?.entry||'?',result,conf:S.activeTrade?.conf||0,time:new Date().toLocaleTimeString()};
+      S.trades.unshift(record);saveTrades();recalcStats();
+      log(`${result==='WIN'?'✅':'❌'} ${result} | Profit: $${p.toFixed(2)}`,(result==='WIN'?'ok':'err'));
+      S.activeTrade=null;document.getElementById('active-banner').classList.remove('visible');
+    }
+  }catch(e){}
+}
+
+function parseCandle(d){
+  try{return{open:+d.open||+d.o,high:+d.high||+d.h,low:+d.low||+d.l,close:+d.close||+d.c,volume:+d.volume||1000};}catch{return null;}
+}
+
+function disconnectBot(){
+  stopSim();
+  if(S.ws)try{S.ws.close();}catch(e){}
+  S.connected=false;S.ws=null;
+  updateStatusUI();
+  log('🔌 Déconnecté','err');
+}
+
+function updateStatusUI(){
+  const dot=document.getElementById('status-dot');
+  const lbl=document.getElementById('mode-label');
+  if(S.connected){
+    dot.className='status-dot online';
+    lbl.textContent=(S.demo?'DÉMO':'RÉEL')+' · EN LIGNE';
+  } else if(S.simMode){
+    dot.className='status-dot online';
+    lbl.textContent='SIMULATION';
+  } else {
+    dot.className='status-dot';
+    lbl.textContent='NON CONNECTÉ';
+  }
+}
+
+// ─── TOGGLES ───────────────────────────────────────────────────────────────
+function toggleAuto(){
+  S.autoTrade=!S.autoTrade;
+  document.getElementById('auto-toggle').className='toggle'+(S.autoTrade?' on':'');
+  log('Auto-trade '+(S.autoTrade?'activé ✅':'désactivé'),'info');
+}
+function toggleDemo(){
+  S.demo=!S.demo;
+  document.getElementById('demo-toggle').className='toggle'+(S.demo?' on':'');
+  log('Mode '+(S.demo?'DÉMO':'RÉEL'),'info');
+}
+
+// ─── TABS ──────────────────────────────────────────────────────────────────
+function showTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  document.getElementById('page-'+name).classList.add('active');
+}
+
+// ─── INIT ──────────────────────────────────────────────────────────────────
+recalcStats();
+// Build indicator grid initially
+document.getElementById('ind-grid').innerHTML=['RSI','BB','MACD','Stoch','EMA','ATR']
+  .map(k=>`<div class="ind-cell"><div class="ind-name">${k}</div><div class="ind-icon">⚪</div><div class="ind-weight">w:1.0</div></div>`).join('');
+
+// Auto-start simulation after 1s
+setTimeout(()=>{
+  log('💡 Astuce: va dans CONFIG pour te connecter avec ton SSID','info');
+  log('▶ Démarrage automatique en simulation...','info');
+  startSim();
+  updateStatusUI();
+},800);
+</script>
+</body>
+</html>
