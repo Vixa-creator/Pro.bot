@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#00ff88">
+<title>PO AutoBot Live</title>
+<style>
+:root{
+  --bg:#07090b;--surface:#0d1117;--card:#111820;
+  --border:#1a2535;--accent:#00ff88;--blue:#00c8ff;
+  --red:#ff2952;--yellow:#ffb800;--text:#d4eaf7;--muted:#3d5a73;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',sans-serif;
+  padding-bottom:10px;overflow-x:hidden;}
+
+/* HEADER */
+.hdr{position:sticky;top:0;z-index:200;background:rgba(7,9,11,.97);
+  backdrop-filter:blur(16px);border-bottom:1px solid var(--border);
+  padding:11px 14px;display:flex;align-items:center;justify-content:space-between;}
+.logo-wrap{display:flex;align-items:center;gap:10px;}
+.logo{width:34px;height:34px;background:linear-gradient(135deg,var(--accent),var(--blue));
+  border-radius:9px;display:flex;align-items:center;justify-content:center;
+  font-weight:900;font-size:17px;color:#000;}
+.hdr-title{font-size:15px;font-weight:700;letter-spacing:.3px;}
+.hdr-sub{font-size:10px;color:var(--muted);font-family:monospace;margin-top:1px;}
+.hdr-right{display:flex;align-items:center;gap:10px;}
+.bal{font-family:monospace;font-size:14px;font-weight:700;color:var(--accent);}
+.ws-dot{width:9px;height:9px;border-radius:50%;background:var(--red);
+  box-shadow:0 0 8px var(--red);transition:all .5s;}
+.ws-dot.live{background:var(--accent);box-shadow:0 0 12px var(--accent);}
+.ws-dot.connecting{background:var(--yellow);box-shadow:0 0 10px var(--yellow);
+  animation:blink 1s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* TABS */
+.tabs{display:flex;background:var(--bg);border-bottom:1px solid var(--border);
+  position:sticky;top:56px;z-index:100;}
+.tab{flex:1;padding:12px 0;text-align:center;font-size:11px;font-weight:700;
+  letter-spacing:1.5px;color:var(--muted);cursor:pointer;
+  border-bottom:2px solid transparent;transition:all .2s;user-select:none;}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+
+/* PAGES */
+.page{display:none;padding:12px 12px 0;}
+.page.active{display:block;}
+
+/* CARD */
+.card{background:var(--card);border:1px solid var(--border);
+  border-radius:13px;margin-bottom:11px;overflow:hidden;}
+.card-top{padding:9px 13px;border-bottom:1px solid var(--border);
+  font-size:10px;font-weight:700;letter-spacing:2px;
+  color:var(--muted);font-family:monospace;
+  display:flex;align-items:center;justify-content:space-between;}
+.card-body{padding:13px;}
+
+/* PRICE */
+.price-row{display:flex;align-items:baseline;gap:8px;justify-content:center;padding:8px 0;}
+.price-main{font-family:monospace;font-size:30px;font-weight:700;}
+.price-diff{font-family:monospace;font-size:13px;}
+.up{color:var(--accent);}
+.dn{color:var(--red);}
+
+/* CHART */
+#chart-svg{width:100%;height:95px;display:block;}
+
+/* SIGNAL */
+.sig-badge{display:block;text-align:center;font-family:monospace;
+  font-size:32px;font-weight:900;letter-spacing:4px;
+  padding:14px;border-radius:12px;background:var(--surface);
+  border:2px solid var(--muted);color:var(--muted);transition:all .3s;}
+.sig-badge.call{color:var(--accent);border-color:var(--accent);
+  text-shadow:0 0 20px rgba(0,255,136,.6);
+  box-shadow:inset 0 0 30px rgba(0,255,136,.05),0 0 20px rgba(0,255,136,.1);}
+.sig-badge.put{color:var(--red);border-color:var(--red);
+  text-shadow:0 0 20px rgba(255,41,82,.6);
+  box-shadow:inset 0 0 30px rgba(255,41,82,.05),0 0 20px rgba(255,41,82,.1);}
+
+/* PROG */
+.prog-row{display:flex;justify-content:space-between;
+  font-size:11px;color:var(--muted);margin-bottom:5px;font-family:monospace;}
+.prog-track{height:6px;background:var(--border);border-radius:3px;overflow:hidden;}
+.prog-fill{height:100%;width:0%;border-radius:3px;
+  background:linear-gradient(90deg,var(--blue),var(--accent));
+  transition:width .5s ease;}
+
+/* IND GRID */
+.ind-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.ind-cell{background:var(--surface);border:1px solid var(--border);
+  border-radius:9px;padding:9px 6px;text-align:center;}
+.ind-name{font-size:10px;color:var(--muted);font-family:monospace;margin-bottom:2px;}
+.ind-icon{font-size:21px;line-height:1.2;}
+.ind-w{font-size:9px;color:var(--yellow);margin-top:2px;font-family:monospace;}
+
+/* TOGGLE */
+.tog-row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;}
+.tog-lbl{font-size:14px;font-weight:600;}
+.tog-sub{font-size:11px;color:var(--muted);margin-top:1px;}
+.tog{width:48px;height:27px;background:var(--border);border-radius:14px;
+  cursor:pointer;transition:background .3s;flex-shrink:0;position:relative;}
+.tog.on{background:var(--accent);}
+.tog::after{content:'';position:absolute;width:21px;height:21px;border-radius:50%;
+  background:#fff;top:3px;left:3px;transition:transform .3s;
+  box-shadow:0 1px 4px rgba(0,0,0,.5);}
+.tog.on::after{transform:translateX(21px);}
+
+/* INPUTS */
+.lbl{font-size:10px;color:var(--muted);font-family:monospace;
+  letter-spacing:1px;display:block;margin-bottom:5px;}
+.inp{width:100%;background:var(--surface);border:1px solid var(--border);
+  border-radius:9px;color:var(--text);padding:12px 13px;
+  font-size:14px;font-family:monospace;outline:none;
+  -webkit-appearance:none;transition:border .2s;margin-bottom:10px;}
+.inp:focus{border-color:var(--accent);}
+select.inp{-webkit-appearance:none;appearance:none;}
+
+/* BUTTON */
+.btn{width:100%;padding:15px;border-radius:11px;border:none;
+  font-size:14px;font-weight:700;letter-spacing:1px;cursor:pointer;
+  font-family:'Segoe UI',sans-serif;transition:all .15s;margin-bottom:8px;}
+.btn:active{transform:scale(.97);}
+.btn:last-child{margin-bottom:0;}
+.btn-green{background:var(--accent);color:#000;}
+.btn-red{background:var(--red);color:#fff;}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text);}
+.btn-blue{background:var(--blue);color:#000;}
+
+/* TRADE BTNS */
+.trade-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:11px;}
+.t-call{padding:20px 10px;border-radius:12px;
+  border:2px solid var(--accent);background:rgba(0,255,136,.06);
+  color:var(--accent);font-size:17px;font-weight:700;
+  cursor:pointer;transition:all .15s;letter-spacing:2px;font-family:'Segoe UI',sans-serif;}
+.t-call:active{background:rgba(0,255,136,.18);transform:scale(.97);}
+.t-put{padding:20px 10px;border-radius:12px;
+  border:2px solid var(--red);background:rgba(255,41,82,.06);
+  color:var(--red);font-size:17px;font-weight:700;
+  cursor:pointer;transition:all .15s;letter-spacing:2px;font-family:'Segoe UI',sans-serif;}
+.t-put:active{background:rgba(255,41,82,.18);transform:scale(.97);}
+
+/* ACTIVE TRADE */
+.active-bar{display:none;background:rgba(0,255,136,.05);
+  border:1px solid rgba(0,255,136,.2);border-radius:12px;
+  padding:13px;text-align:center;margin-bottom:11px;}
+.active-bar.show{display:block;}
+.cdown{font-family:monospace;font-size:30px;font-weight:700;color:var(--accent);}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:11px;}
+.stat-card{background:var(--card);border:1px solid var(--border);
+  border-radius:12px;padding:13px;text-align:center;}
+.stat-val{font-family:monospace;font-size:23px;font-weight:700;}
+.stat-lbl{font-size:10px;color:var(--muted);margin-top:2px;letter-spacing:1.5px;}
+
+/* TRADE LIST */
+.t-item{display:flex;align-items:center;justify-content:space-between;
+  padding:9px 0;border-bottom:1px solid var(--border);}
+.t-item:last-child{border-bottom:none;}
+.t-dir{font-family:monospace;font-size:12px;font-weight:700;width:60px;}
+.t-dir.call{color:var(--accent);}
+.t-dir.put{color:var(--red);}
+.t-res{font-family:monospace;font-size:12px;font-weight:700;
+  padding:3px 10px;border-radius:6px;}
+.t-res.win{background:rgba(0,255,136,.1);color:var(--accent);}
+.t-res.loss{background:rgba(255,41,82,.1);color:var(--red);}
+.t-meta{font-family:monospace;font-size:10px;color:var(--muted);text-align:center;}
+
+/* LOG */
+.log-box{background:var(--bg);border:1px solid var(--border);border-radius:8px;
+  height:200px;overflow-y:auto;padding:8px 10px;
+  font-family:monospace;font-size:11px;line-height:1.9;color:var(--muted);}
+.l-ok{color:var(--accent);}
+.l-err{color:var(--red);}
+.l-info{color:var(--blue);}
+.l-trade{color:var(--yellow);}
+
+/* ALERT */
+.alert{padding:11px 13px;border-radius:10px;font-size:12px;
+  line-height:1.7;margin-bottom:10px;}
+.alert-blue{background:rgba(0,200,255,.06);border:1px solid rgba(0,200,255,.18);}
+.alert-red{background:rgba(255,41,82,.06);border:1px solid rgba(255,41,82,.18);color:#ff8099;}
+.alert-green{background:rgba(0,255,136,.06);border:1px solid rgba(0,255,136,.18);color:var(--accent);}
+.sep{height:1px;background:var(--border);margin:8px 0;}
+
+/* PAIR BADGE */
+.pair-badge{background:rgba(0,200,255,.08);border:1px solid rgba(0,200,255,.2);
+  color:var(--blue);font-family:monospace;font-size:11px;font-weight:700;
+  padding:3px 8px;border-radius:6px;}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+
+.small-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="logo-wrap">
+    <div class="logo">⚡</div>
+    <div>
+      <div class="hdr-title">PO AutoBot <span style="font-size:10px;color:var(--accent);font-family:monospace;">LIVE</span></div>
+      <div class="hdr-sub" id="hdr-sub">NON CONNECTÉ</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <span class="bal" id="bal-lbl">$—</span>
+    <div class="ws-dot" id="ws-dot"></div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" id="tb-live"    onclick="goTab('live')">LIVE</div>
+  <div class="tab"        id="tb-signal"  onclick="goTab('signal')">SIGNAL</div>
+  <div class="tab"        id="tb-connect" onclick="goTab('connect')">CONNEXION</div>
+  <div class="tab"        id="tb-history" onclick="goTab('history')">HISTORIQUE</div>
+</div>
+
+<!-- ═══════════════════════ PAGE: LIVE ═══════════════════════ -->
+<div class="page active" id="pg-live">
+
+  <!-- Prix + chart -->
+  <div class="card">
+    <div class="card-top">
+      <span id="pair-label">EUR/USD OTC</span>
+      <span class="pair-badge" id="tf-label">1MIN</span>
+    </div>
+    <div class="card-body" style="padding:10px 13px;">
+      <div class="price-row">
+        <span class="price-main" id="price-val">—</span>
+        <span class="price-diff" id="price-chg"></span>
+      </div>
+      <svg id="chart-svg" viewBox="0 0 300 95" preserveAspectRatio="none"></svg>
+    </div>
+  </div>
+
+  <!-- Active trade -->
+  <div class="active-bar" id="active-bar">
+    <div style="font-size:10px;color:var(--muted);letter-spacing:2px;font-family:monospace;">TRADE EN COURS</div>
+    <div class="cdown" id="cdown">—</div>
+    <div id="bar-dir" style="font-size:20px;font-weight:700;margin-top:3px;"></div>
+    <div id="bar-entry" style="font-size:11px;color:var(--muted);font-family:monospace;margin-top:2px;"></div>
+  </div>
+
+  <!-- Signal rapide -->
+  <div class="card">
+    <div class="card-top">SIGNAL ACTUEL</div>
+    <div class="card-body" style="text-align:center;padding-bottom:13px;">
+      <span class="sig-badge" id="sig-live">ATTENDRE</span>
+      <div style="margin-top:12px;">
+        <div class="prog-row"><span>CONFIANCE</span><span id="conf-live">0%</span></div>
+        <div class="prog-track"><div class="prog-fill" id="bar-live"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trade manuel -->
+  <div class="card">
+    <div class="card-top">TRADE MANUEL</div>
+    <div class="card-body">
+      <div class="trade-btns">
+        <button class="t-call" onclick="placeTrade('call')">CALL ▲</button>
+        <button class="t-put"  onclick="placeTrade('put')">PUT ▼</button>
+      </div>
+      <div class="small-grid">
+        <div>
+          <label class="lbl">MISE ($)</label>
+          <input class="inp" type="number" id="inp-stake" value="1" min="1" style="margin-bottom:0;">
+        </div>
+        <div>
+          <label class="lbl">DURÉE (s)</label>
+          <select class="inp" id="inp-expiry" style="margin-bottom:0;">
+            <option value="30">30s</option>
+            <option value="60" selected>60s</option>
+            <option value="120">2min</option>
+            <option value="300">5min</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════ PAGE: SIGNAL ═══════════════════════ -->
+<div class="page" id="pg-signal">
+
+  <!-- Grand badge signal -->
+  <div class="card">
+    <div class="card-top">ANALYSE MULTI-INDICATEURS</div>
+    <div class="card-body" style="text-align:center;">
+      <span class="sig-badge" id="sig-big">ATTENDRE</span>
+      <div style="margin-top:13px;">
+        <div class="prog-row"><span>CONFIANCE GLOBALE</span><span id="conf-big">0%</span></div>
+        <div class="prog-track"><div class="prog-fill" id="bar-big"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Indicateurs -->
+  <div class="card">
+    <div class="card-top">INDICATEURS · AUTO-APPRENTISSAGE</div>
+    <div class="card-body">
+      <div class="ind-grid" id="ind-grid">
+        <!-- JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Auto-trade -->
+  <div class="card">
+    <div class="card-top">AUTOMATISATION</div>
+    <div class="card-body">
+      <div class="tog-row">
+        <div><div class="tog-lbl">🤖 Auto-Trade</div>
+          <div class="tog-sub">Place les trades automatiquement</div></div>
+        <div class="tog" id="tog-auto" onclick="toggleAuto()"></div>
+      </div>
+      <div class="sep"></div>
+      <div class="tog-row">
+        <div><div class="tog-lbl">💰 Compte DÉMO</div>
+          <div class="tog-sub">Utiliser argent virtuel (recommandé)</div></div>
+        <div class="tog on" id="tog-demo" onclick="toggleDemo()"></div>
+      </div>
+      <div class="sep"></div>
+      <div style="margin-top:4px;">
+        <label class="lbl">CONFIANCE MINIMUM POUR AUTO-TRADE (%)</label>
+        <input class="inp" type="number" id="inp-conf-min" value="65" min="50" max="95" style="margin-bottom:0;">
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════ PAGE: CONNEXION ═══════════════════════ -->
+<div class="page" id="pg-connect">
+
+  <div class="alert alert-blue">
+    <span style="color:var(--blue);font-weight:700;">ℹ️ Connexion temps réel</span><br>
+    Ce bot se connecte directement aux serveurs Pocket Option via WebSocket. Toutes les données de prix sont réelles. Les trades sont placés sur ton vrai compte (démo ou réel).
+  </div>
+
+  <!-- SSID -->
+  <div class="card">
+    <div class="card-top">🔐 AUTHENTIFICATION</div>
+    <div class="card-body">
+      <label class="lbl">SSID — COOKIE user_auth</label>
+      <input class="inp" type="password" id="inp-ssid" placeholder="Colle ton SSID ici...">
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px;">
+        <button class="btn btn-green" onclick="connectWS()">🔌 CONNECTER</button>
+        <button class="btn btn-outline" onclick="disconnectWS()">⏹ DÉCONNECTER</button>
+      </div>
+
+      <div id="ws-status-box" style="background:var(--surface);border:1px solid var(--border);
+        border-radius:9px;padding:11px;font-family:monospace;font-size:12px;color:var(--muted);">
+        Status : <span id="ws-status-text">Non connecté</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Comment trouver SSID -->
+  <div class="card">
+    <div class="card-top">📖 TROUVER TON SSID</div>
+    <div class="card-body">
+      <div style="font-size:12px;line-height:2;color:var(--muted);">
+        <span style="color:var(--text);font-weight:700;">Sur PC :</span><br>
+        1. Va sur <span style="color:var(--blue);">po.market</span> et connecte-toi<br>
+        2. Appuie sur <span style="color:var(--text);">F12</span> (outils développeur)<br>
+        3. Onglet <span style="color:var(--text);">Application</span><br>
+        4. Panneau gauche → <span style="color:var(--text);">Cookies → https://po.market</span><br>
+        5. Trouve <span style="color:var(--accent);">user_auth</span><br>
+        6. <span style="color:var(--text);">Copie la valeur</span> (longue chaîne)<br><br>
+        <span style="color:var(--text);font-weight:700;">Sur Android Chrome :</span><br>
+        1. Va sur <span style="color:var(--blue);">po.market</span> et connecte-toi<br>
+        2. Tape dans la barre URL : <span style="color:var(--accent);font-family:monospace;font-size:11px;">javascript:document.cookie</span><br>
+        3. Copie la valeur de <span style="color:var(--accent);">user_auth=...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Paire -->
+  <div class="card">
+    <div class="card-top">⚙️ PAIRE & PARAMÈTRES</div>
+    <div class="card-body">
+      <label class="lbl">PAIRE DE TRADING</label>
+      <select class="inp" id="inp-asset" onchange="changePair()">
+        <optgroup label="Forex OTC">
+          <option value="EURUSD_otc">EUR/USD OTC</option>
+          <option value="GBPUSD_otc">GBP/USD OTC</option>
+          <option value="USDJPY_otc">USD/JPY OTC</option>
+          <option value="EURGBP_otc">EUR/GBP OTC</option>
+          <option value="AUDUSD_otc">AUD/USD OTC</option>
+          <option value="USDCAD_otc">USD/CAD OTC</option>
+          <option value="USDCHF_otc">USD/CHF OTC</option>
+          <option value="NZDUSD_otc">NZD/USD OTC</option>
+        </optgroup>
+        <optgroup label="Crypto OTC">
+          <option value="#BTC_otc">BTC/USD OTC</option>
+          <option value="#ETH_otc">ETH/USD OTC</option>
+        </optgroup>
+        <optgroup label="Forex Live">
+          <option value="EURUSD">EUR/USD Live</option>
+          <option value="GBPUSD">GBP/USD Live</option>
+        </optgroup>
+      </select>
+      <label class="lbl">TIMEFRAME</label>
+      <select class="inp" id="inp-tf" style="margin-bottom:0;">
+        <option value="5">5 secondes</option>
+        <option value="10">10 secondes</option>
+        <option value="15">15 secondes</option>
+        <option value="30">30 secondes</option>
+        <option value="60" selected>1 minute</option>
+        <option value="300">5 minutes</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- LOG -->
+  <div class="card">
+    <div class="card-top">📋 LOG WEBSOCKET</div>
+    <div class="card-body" style="padding:10px;">
+      <div class="log-box" id="log-box"></div>
+    </div>
+  </div>
+
+  <div class="alert alert-red">
+    ⚠️ <strong>Risque important :</strong> Le trading d'options binaires peut entraîner une perte totale du capital investi. Utilisez toujours le mode DÉMO avant de trader en réel.
+  </div>
+
+</div>
+
+<!-- ═══════════════════════ PAGE: HISTORY ═══════════════════════ -->
+<div class="page" id="pg-history">
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-val" style="color:var(--accent)" id="s-wr">—</div>
+      <div class="stat-lbl">WIN RATE</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" style="color:var(--blue)" id="s-tot">0</div>
+      <div class="stat-lbl">TRADES TOTAL</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" style="color:var(--accent)" id="s-win">0</div>
+      <div class="stat-lbl">VICTOIRES</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" style="color:var(--red)" id="s-los">0</div>
+      <div class="stat-lbl">DÉFAITES</div>
+    </div>
+  </div>
+
+  <!-- Profit total -->
+  <div class="card">
+    <div class="card-top">PROFIT TOTAL</div>
+    <div class="card-body" style="text-align:center;">
+      <div style="font-family:monospace;font-size:28px;font-weight:700;" id="s-profit">$0.00</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-top">DERNIERS TRADES</div>
+    <div class="card-body" id="trade-list" style="padding:10px 13px;">
+      <div style="text-align:center;color:var(--muted);padding:16px 0;font-size:13px;">Aucun trade</div>
+    </div>
+  </div>
+
+  <button class="btn btn-outline" onclick="clearTrades()" style="margin:0 0 10px;">🗑 Effacer l'historique</button>
+
+</div>
+
+<!-- ══════════════════════ JAVASCRIPT ══════════════════════ -->
+<script>
+// ═══════════════════════════════════════════════
+// ÉTAT GLOBAL
+// ═══════════════════════════════════════════════
+const APP = {
+  ws:          null,
+  wsReady:     false,
+  connected:   false,
+  demo:        true,
+  autoTrade:   false,
+  candles:     [],
+  asset:       'EURUSD_otc',
+  tf:          60,
+  activeTrade: null,
+  countTimer:  null,
+  weights:     {RSI:1,BB:1,MACD:1,Stoch:1,EMA:1,ATR:.5},
+  trades:      [],
+  lastSig:     null,
+  pingTimer:   null,
+  reconnTimer: null,
+  ssid:        '',
+};
+
+// Charge l'historique sauvegardé
+try { APP.trades = JSON.parse(localStorage.getItem('po_live_trades')||'[]'); } catch(e){}
+
+// ═══════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════
+function goTab(name){
+  ['live','signal','connect','history'].forEach(n=>{
+    document.getElementById('tb-'+n).classList.toggle('active',n===name);
+    document.getElementById('pg-'+n).classList.toggle('active',n===name);
+  });
+}
+
+// ═══════════════════════════════════════════════
+// INDICATEURS TECHNIQUES
+// ═══════════════════════════════════════════════
+function ema(arr,p){
+  if(!arr.length) return 0;
+  const k=2/(p+1); let e=arr[0];
+  for(let i=1;i<arr.length;i++) e=arr[i]*k+e*(1-k);
+  return e;
+}
+function rsi(closes,p=14){
+  if(closes.length<p+1) return 50;
+  let g=0,l=0;
+  for(let i=closes.length-p;i<closes.length;i++){
+    const d=closes[i]-closes[i-1];
+    d>0?g+=d:l-=d;
+  }
+  return 100-100/(1+g/(l||1e-9));
+}
+function bollinger(closes,p=20){
+  const sl=closes.slice(-p);
+  const m=sl.reduce((a,b)=>a+b)/sl.length;
+  const sd=Math.sqrt(sl.reduce((a,b)=>a+(b-m)**2,0)/sl.length);
+  return{up:m+2*sd,dn:m-2*sd,mid:m};
+}
+function macd(closes){
+  if(closes.length<26) return{m:0,s:0};
+  const m=ema(closes.slice(-26),12)-ema(closes,26);
+  return{m,s:m*.9};
+}
+function stoch(candles,p=14){
+  const sl=candles.slice(-p);
+  const lo=Math.min(...sl.map(c=>c.l));
+  const hi=Math.max(...sl.map(c=>c.h));
+  if(hi===lo) return 50;
+  return((sl[sl.length-1].c-lo)/(hi-lo))*100;
+}
+function atr(candles,p=14){
+  if(candles.length<2) return 0;
+  const sl=candles.slice(-p);
+  let s=0,n=0;
+  for(let i=1;i<sl.length;i++){
+    s+=Math.max(sl[i].h-sl[i].l,
+      Math.abs(sl[i].h-sl[i-1].c),
+      Math.abs(sl[i].l-sl[i-1].c));
+    n++;
+  }
+  return n?s/n:0;
+}
+
+// ═══════════════════════════════════════════════
+// MOTEUR DE SIGNAL
+// ═══════════════════════════════════════════════
+function computeSignal(){
+  const cd=APP.candles;
+  if(cd.length<30) return{signal:'WAIT',conf:0,scores:{},norm:0};
+
+  const closes=cd.map(c=>c.c);
+  const price=closes[closes.length-1];
+  const r=rsi(closes);
+  const bb=bollinger(closes);
+  const mc=macd(closes);
+  const sk=stoch(cd);
+  const e9=ema(closes.slice(-20),9);
+  const e21=ema(closes,21);
+  const at=atr(cd);
+  const atrPct=at/price*100;
+
+  if(atrPct<.002) return{signal:'WAIT',conf:0,scores:{},norm:0};
+
+  const scores={
+    RSI:   r<35?1:(r>65?-1:0),
+    BB:    price<bb.dn?1:(price>bb.up?-1:0),
+    MACD:  mc.m>mc.s?1:-1,
+    Stoch: sk<25?1:(sk>75?-1:0),
+    EMA:   e9>e21?1:-1,
+    ATR:   atrPct>.015?1:0,
+  };
+
+  const W=APP.weights;
+  const total=Object.keys(scores).reduce((s,k)=>s+scores[k]*W[k],0);
+  const maxW=Object.values(W).reduce((a,b)=>a+b,0);
+  const norm=total/maxW;
+  const conf=Math.min(Math.abs(norm)*100,100);
+  const minC=parseInt(document.getElementById('inp-conf-min').value)||65;
+
+  let signal='WAIT';
+  if(norm>.3&&conf>=minC)  signal='CALL';
+  if(norm<-.3&&conf>=minC) signal='PUT';
+
+  return{signal,conf,scores,norm,r,bb,mc,sk,at,e9,e21};
+}
+
+function learnWeights(scores,norm,result){
+  for(const k in scores){
+    const aligned=scores[k]*norm>0;
+    if(result==='WIN') APP.weights[k]+=aligned?.1:-.05;
+    else               APP.weights[k]+=aligned?-.07:.03;
+    APP.weights[k]=Math.max(.1,Math.min(3,APP.weights[k]));
+  }
+}
+
+// ═══════════════════════════════════════════════
+// WEBSOCKET POCKET OPTION
+// ═══════════════════════════════════════════════
+function connectWS(){
+  const ssid=document.getElementById('inp-ssid').value.trim();
+  if(!ssid){ wsStatus('⚠️ Entre ton SSID','err'); return; }
+  APP.ssid=ssid;
+  APP.asset=document.getElementById('inp-asset').value;
+  APP.tf=parseInt(document.getElementById('inp-tf').value)||60;
+
+  if(APP.ws) try{APP.ws.close();}catch(e){}
+  wsStatus('🔄 Connexion...','info');
+  setDot('connecting');
+
+  const url='wss://api.po.market/socket.io/?EIO=4&transport=websocket';
+  try{
+    APP.ws=new WebSocket(url);
+    APP.ws.onopen   =wsOnOpen;
+    APP.ws.onmessage=e=>wsOnMsg(e.data);
+    APP.ws.onerror  =()=>{ wsStatus('❌ Erreur WS','err'); setDot('off'); tryReconnect(); };
+    APP.ws.onclose  =()=>{ wsStatus('🔌 Déconnecté','err'); APP.connected=false; setDot('off');
+      if(APP.pingTimer){clearInterval(APP.pingTimer);APP.pingTimer=null;}
+      tryReconnect();
+    };
+  }catch(e){
+    wsStatus('❌ Impossible d\'ouvrir WS: '+e.message,'err');
+    setDot('off');
+  }
+}
+
+function wsOnOpen(){
+  wsStatus('✅ WebSocket ouvert','ok');
+  log('WebSocket connecté au serveur Pocket Option','ok');
+}
+
+function wsOnMsg(raw){
+  try{
+    // Socket.IO EIO=4 protocol
+    if(raw==='2'){ APP.ws.send('3'); return; } // pong
+
+    // Handshake initial → sid
+    if(raw.startsWith('0')){
+      const d=JSON.parse(raw.slice(1));
+      log('Session ID reçu: '+d.sid.slice(0,10)+'...','info');
+      // Connect namespace
+      APP.ws.send('40');
+      // Démarrer ping keep-alive
+      if(APP.pingTimer) clearInterval(APP.pingTimer);
+      APP.pingTimer=setInterval(()=>{ try{APP.ws.send('3');}catch(e){} },25000);
+      return;
+    }
+
+    // Namespace connecté
+    if(raw==='40'||raw.startsWith('40{')){
+      // Authentifier avec SSID
+      const authPayload=JSON.stringify(['auth',{
+        session: APP.ssid,
+        isDemo:  APP.demo?1:0,
+        uid:     0,
+        platform:2,
+      }]);
+      APP.ws.send('42'+authPayload);
+      log('Auth envoyée (mode '+(APP.demo?'DÉMO':'RÉEL')+')','info');
+      return;
+    }
+
+    if(!raw.startsWith('42')) return;
+
+    // Parse event
+    let parsed;
+    try{ parsed=JSON.parse(raw.slice(2)); }catch(e){ return; }
+    if(!Array.isArray(parsed)||!parsed.length) return;
+
+    const event=parsed[0];
+    const data=parsed[1]||{};
+
+    switch(event){
+
+      case 'successauth':
+        APP.connected=true;
+        log('✅ Authentifié avec succès !','ok');
+        wsStatus('✅ Connecté — '+(APP.demo?'DÉMO':'RÉEL'),'ok');
+        setDot('live');
+        updateHdrSub((APP.demo?'DÉMO':'RÉEL')+' · EN LIGNE');
+        // Demander balance
+        APP.ws.send('42'+JSON.stringify(['getBalance']));
+        // Abonner aux candles
+        subscribeCandles();
+        // Abonner aux résultats de trades
+        APP.ws.send('42'+JSON.stringify(['subscribeOrderResult']));
+        break;
+
+      case 'failauth':
+        log('❌ Auth échouée — SSID invalide ou expiré','err');
+        wsStatus('❌ Auth échouée','err');
+        setDot('off');
+        break;
+
+      case 'updateBalance':
+        handleBalance(data);
+        break;
+
+      case 'candles':
+        handleCandlesHistory(data);
+        break;
+
+      case 'newCandle':
+      case 'candle':
+        handleNewCandle(data);
+        break;
+
+      case 'updateStream':
+        // Tick de prix en temps réel
+        if(data&&data.asset===APP.asset){
+          handleTick(data);
+        }
+        break;
+
+      case 'successopenOrder':
+        log('📤 Trade ouvert | ID: '+(data.id||'?'),'trade');
+        updateTradeBanner(data);
+        break;
+
+      case 'failopenOrder':
+        log('❌ Trade refusé: '+(data.message||JSON.stringify(data)),'err');
+        clearActiveTrade();
+        break;
+
+      case 'successcloseOrder':
+      case 'orderClose':
+        handleOrderClose(data);
+        break;
+
+      case 'updateClosedDeals':
+        if(Array.isArray(data)){
+          data.forEach(d=>handleOrderClose(d));
+        }
+        break;
+
+      case 'assets':
+      case 'updateAssets':
+        log('📊 Liste actifs reçue ('+( Array.isArray(data)?data.length:0)+' paires)','info');
+        break;
+
+      default:
+        // log silencieux pour les events inconnus
+        break;
+    }
+  }catch(e){
+    // Ignore parse errors
+  }
+}
+
+function subscribeCandles(){
+  APP.asset=document.getElementById('inp-asset').value;
+  APP.tf=parseInt(document.getElementById('inp-tf').value)||60;
+
+  // Abonner aux bougies
+  APP.ws.send('42'+JSON.stringify([
+    'subscribeCandles',
+    {asset: APP.asset, period: APP.tf}
+  ]));
+  // Demander historique bougies
+  APP.ws.send('42'+JSON.stringify([
+    'loadHistoryPeriod',
+    {asset: APP.asset, period: APP.tf, time: Math.floor(Date.now()/1000), index: 0, count:100}
+  ]));
+  // Abonner au stream de ticks
+  APP.ws.send('42'+JSON.stringify([
+    'subscribeStream',
+    {asset: APP.asset}
+  ]));
+
+  log('📊 Abonné à '+APP.asset+' ('+APP.tf+'s)','info');
+  document.getElementById('pair-label').textContent=assetLabel(APP.asset);
+  document.getElementById('tf-label').textContent=tfLabel(APP.tf);
+}
+
+function handleBalance(data){
+  let bal=0;
+  if(typeof data==='object'){
+    bal=parseFloat(data.demo||data.real||data.balance||0);
+    if(APP.demo&&data.demo!==undefined) bal=parseFloat(data.demo);
+    else if(!APP.demo&&data.real!==undefined) bal=parseFloat(data.real);
+  }
+  document.getElementById('bal-lbl').textContent='$'+bal.toFixed(2);
+  log('💰 Balance: $'+bal.toFixed(2)+(APP.demo?' (DÉMO)':''),'ok');
+}
+
+function handleCandlesHistory(data){
+  // data peut être un tableau de candles ou {candles:[...]}
+  let arr=Array.isArray(data)?data:(data.candles||data.data||[]);
+  if(!arr.length) return;
+  // Normalise
+  const normalized=arr.map(normalizeCandle).filter(Boolean);
+  if(normalized.length){
+    APP.candles=normalized.sort((a,b)=>a.t-b.t);
+    log('📈 '+APP.candles.length+' bougies historiques reçues','ok');
+    refreshChartUI();
+    refreshSignalUI(computeSignal());
+  }
+}
+
+function handleNewCandle(data){
+  const c=normalizeCandle(data);
+  if(!c) return;
+  // Remplace ou ajoute
+  const idx=APP.candles.findIndex(x=>x.t===c.t);
+  if(idx>=0) APP.candles[idx]=c;
+  else APP.candles.push(c);
+  if(APP.candles.length>300) APP.candles.shift();
+  refreshChartUI();
+  const sig=computeSignal();
+  refreshSignalUI(sig);
+  if(APP.autoTrade&&!APP.activeTrade&&sig.signal!=='WAIT'){
+    placeTrade(sig.signal.toLowerCase());
+  }
+}
+
+function handleTick(data){
+  // Mise à jour prix en temps réel entre bougies
+  const price=parseFloat(data.price||data.value||data.close||0);
+  if(!price) return;
+  const prev=APP.candles.length?APP.candles[APP.candles.length-1].c:price;
+  const diff=price-prev;
+  document.getElementById('price-val').textContent=price.toFixed(5);
+  const el=document.getElementById('price-chg');
+  el.textContent=(diff>=0?'+':'')+diff.toFixed(5);
+  el.className='price-diff '+(diff>=0?'up':'dn');
+}
+
+function normalizeCandle(d){
+  if(!d) return null;
+  try{
+    // Différents formats possibles de l'API
+    const t=d.time||d.t||d.openTime||d.timestamp||0;
+    const o=parseFloat(d.open||d.o||d.openPrice||0);
+    const h=parseFloat(d.high||d.h||d.highPrice||0);
+    const l=parseFloat(d.low||d.l||d.lowPrice||0);
+    const c=parseFloat(d.close||d.c||d.closePrice||0);
+    if(!c) return null;
+    return{t,o:o||c,h:h||c,l:l||c,c};
+  }catch(e){return null;}
+}
+
+function updateTradeBanner(data){
+  if(APP.activeTrade){
+    document.getElementById('bar-entry').textContent=
+      'ID: '+(data.id||'?')+' | Entrée: '+(APP.activeTrade.entry||'?');
+  }
+}
+
+function handleOrderClose(data){
+  if(!data) return;
+  const profit=parseFloat(data.profit||data.win||data.result||0);
+  const result=profit>0?'WIN':'LOSS';
+  const tradeId=data.id||data.orderId||'?';
+  log((result==='WIN'?'✅ WIN':'❌ LOSS')+' | ID:'+tradeId+' | Profit: $'+profit.toFixed(2),
+    result==='WIN'?'ok':'err');
+  // Mettre à jour le trade actif
+  if(APP.activeTrade){
+    saveTrade({
+      dir:   APP.activeTrade.dir.toUpperCase(),
+      entry: APP.activeTrade.entry,
+      result,
+      profit: profit.toFixed(2),
+      conf:  APP.activeTrade.conf,
+      time:  new Date().toLocaleTimeString(),
+    });
+    learnWeights(APP.activeTrade.scores||{},APP.activeTrade.norm||0,result);
+  }
+  clearActiveTrade();
+  // Refresh balance
+  if(APP.connected&&APP.ws) APP.ws.send('42'+JSON.stringify(['getBalance']));
+}
+
+// ═══════════════════════════════════════════════
+// PLACER UN TRADE
+// ═══════════════════════════════════════════════
+function placeTrade(direction){
+  if(!APP.connected){
+    log('⚠️ Non connecté — connecte-toi d\'abord','err');
+    goTab('connect');
+    return;
+  }
+  if(APP.activeTrade){
+    log('⏳ Trade déjà en cours','err');
+    return;
+  }
+
+  const stake  = parseFloat(document.getElementById('inp-stake').value)||1;
+  const expiry = parseInt(document.getElementById('inp-expiry').value)||60;
+  const price  = APP.candles.length?APP.candles[APP.candles.length-1].c:0;
+  const sig    = APP.lastSig||{scores:{},norm:0,conf:0};
+
+  APP.activeTrade={
+    dir:    direction,
+    entry:  price.toFixed(5),
+    stake,  expiry,
+    scores: sig.scores,
+    norm:   sig.norm,
+    conf:   (sig.conf||0).toFixed(0),
+  };
+
+  // Message WebSocket Pocket Option
+  const order={
+    asset:       APP.asset,
+    amount:      stake,
+    action:      direction,        // "call" ou "put"
+    isDemo:      APP.demo?1:0,
+    requestId:   Date.now(),
+    optionType:  100,              // binary option
+    time:        expiry,
+    tournamentId:0,
+  };
+  APP.ws.send('42'+JSON.stringify(['openOrder', order]));
+  log('🚀 '+direction.toUpperCase()+' | $'+stake+' | '+expiry+'s | '+APP.asset,'trade');
+
+  // Afficher bannière + countdown
+  showTradeBanner(direction, expiry);
+}
+
+function showTradeBanner(dir, expiry){
+  const bar=document.getElementById('active-bar');
+  bar.classList.add('show');
+  const bd=document.getElementById('bar-dir');
+  bd.textContent=dir==='call'?'CALL ▲':'PUT ▼';
+  bd.style.color=dir==='call'?'var(--accent)':'var(--red)';
+  document.getElementById('bar-entry').textContent=
+    'Entrée: '+(APP.activeTrade?.entry||'—');
+
+  let rem=expiry;
+  document.getElementById('cdown').textContent=rem+'s';
+  if(APP.countTimer) clearInterval(APP.countTimer);
+  APP.countTimer=setInterval(()=>{
+    rem--;
+    document.getElementById('cdown').textContent=rem+'s';
+    if(rem<=0){ clearInterval(APP.countTimer); }
+  },1000);
+}
+
+function clearActiveTrade(){
+  APP.activeTrade=null;
+  if(APP.countTimer){clearInterval(APP.countTimer);APP.countTimer=null;}
+  document.getElementById('active-bar').classList.remove('show');
+}
+
+// ═══════════════════════════════════════════════
+// UI — CHART & PRIX
+// ═══════════════════════════════════════════════
+function refreshChartUI(){
+  const data=APP.candles.slice(-50);
+  if(!data.length) return;
+  const last=data[data.length-1];
+  const prev=data.length>1?data[data.length-2].c:last.c;
+  const diff=last.c-prev;
+  document.getElementById('price-val').textContent=last.c.toFixed(5);
+  const el=document.getElementById('price-chg');
+  el.textContent=(diff>=0?'+':'')+diff.toFixed(5);
+  el.className='price-diff '+(diff>=0?'up':'dn');
+  drawChart(data);
+}
+
+function drawChart(data){
+  const svg=document.getElementById('chart-svg');
+  const W=300,H=95;
+  const lo=Math.min(...data.map(c=>c.l));
+  const hi=Math.max(...data.map(c=>c.h));
+  const pY=v=>H-((v-lo)/(hi-lo+1e-9))*(H-6)-2;
+  const cw=W/data.length;
+  let out='';
+  data.forEach((c,i)=>{
+    const x=i*cw+cw/2;
+    const bull=c.c>=c.o;
+    const col=bull?'#00ff88':'#ff2952';
+    out+=`<line x1="${x}" y1="${pY(c.h)}" x2="${x}" y2="${pY(c.l)}" stroke="${col}" stroke-width="1" opacity=".7"/>`;
+    out+=`<rect x="${i*cw+.5}" y="${Math.min(pY(c.o),pY(c.c))}"
+      width="${Math.max(cw-1.5,1)}"
+      height="${Math.max(Math.abs(pY(c.o)-pY(c.c)),1.5)}"
+      fill="${col}"/>`;
+  });
+  svg.innerHTML=out;
+}
+
+// ═══════════════════════════════════════════════
+// UI — SIGNAL
+// ═══════════════════════════════════════════════
+function refreshSignalUI(sig){
+  APP.lastSig=sig;
+  const{signal,conf,scores}=sig;
+  const labels={CALL:'CALL ▲',PUT:'PUT ▼',WAIT:'ATTENDRE'};
+  const txt=labels[signal]||'ATTENDRE';
+  const cls=signal==='CALL'?'call':signal==='PUT'?'put':'';
+
+  ['sig-live','sig-big'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el){el.textContent=txt;el.className='sig-badge'+(cls?' '+cls:'');}
+  });
+  const cp=conf.toFixed(0)+'%';
+  ['conf-live','conf-big'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.textContent=cp;
+  });
+  ['bar-live','bar-big'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.style.width=conf.toFixed(0)+'%';
+  });
+
+  // Indicateurs
+  if(scores&&Object.keys(scores).length){
+    const em={1:'🟢',-1:'🔴',0:'⚪'};
+    document.getElementById('ind-grid').innerHTML=
+      Object.keys(scores).map(k=>`
+        <div class="ind-cell">
+          <div class="ind-name">${k}</div>
+          <div class="ind-icon">${em[scores[k]]||'⚪'}</div>
+          <div class="ind-w">w:${(APP.weights[k]||1).toFixed(1)}</div>
+        </div>`).join('');
+  }
+}
+
+// ═══════════════════════════════════════════════
+// DISCONNECT & RECONNECT
+// ═══════════════════════════════════════════════
+function disconnectWS(){
+  if(APP.reconnTimer){clearTimeout(APP.reconnTimer);APP.reconnTimer=null;}
+  if(APP.pingTimer){clearInterval(APP.pingTimer);APP.pingTimer=null;}
+  if(APP.ws){try{APP.ws.close();}catch(e){}}
+  APP.ws=null; APP.connected=false;
+  setDot('off');
+  wsStatus('Déconnecté','err');
+  updateHdrSub('NON CONNECTÉ');
+  log('🔌 Déconnecté','err');
+}
+
+function tryReconnect(){
+  if(APP.reconnTimer||!APP.ssid) return;
+  log('🔄 Reconnexion dans 5s...','info');
+  APP.reconnTimer=setTimeout(()=>{
+    APP.reconnTimer=null;
+    if(!APP.connected) connectWS();
+  },5000);
+}
+
+function changePair(){
+  if(!APP.connected) return;
+  // Désabonner ancien
+  try{
+    APP.ws.send('42'+JSON.stringify(['unsubscribeCandles',{asset:APP.asset,period:APP.tf}]));
+    APP.ws.send('42'+JSON.stringify(['unsubscribeStream',{asset:APP.asset}]));
+  }catch(e){}
+  APP.candles=[];
+  subscribeCandles();
+}
+
+// ═══════════════════════════════════════════════
+// TOGGLES
+// ═══════════════════════════════════════════════
+function toggleAuto(){
+  APP.autoTrade=!APP.autoTrade;
+  document.getElementById('tog-auto').className='tog'+(APP.autoTrade?' on':'');
+  log('Auto-trade '+(APP.autoTrade?'ACTIVÉ ✅':'DÉSACTIVÉ'),'info');
+}
+function toggleDemo(){
+  APP.demo=!APP.demo;
+  document.getElementById('tog-demo').className='tog'+(APP.demo?' on':'');
+  log('Mode '+(APP.demo?'DÉMO 💰':'RÉEL 🔴'),'info');
+  if(APP.connected) APP.ws.send('42'+JSON.stringify(['getBalance']));
+}
+
+// ═══════════════════════════════════════════════
+// HISTORIQUE
+// ═══════════════════════════════════════════════
+function saveTrade(t){
+  APP.trades.unshift(t);
+  try{localStorage.setItem('po_live_trades',JSON.stringify(APP.trades.slice(0,200)));}catch(e){}
+  refreshHistoryUI();
+}
+
+function refreshHistoryUI(){
+  const t=APP.trades;
+  const wins=t.filter(x=>x.result==='WIN').length;
+  const tot=t.length;
+  const profit=t.reduce((s,x)=>s+parseFloat(x.profit||0),0);
+  document.getElementById('s-wr').textContent=tot?(wins/tot*100).toFixed(1)+'%':'—';
+  document.getElementById('s-tot').textContent=tot;
+  document.getElementById('s-win').textContent=wins;
+  document.getElementById('s-los').textContent=tot-wins;
+  const pEl=document.getElementById('s-profit');
+  pEl.textContent=(profit>=0?'+':'')+'$'+profit.toFixed(2);
+  pEl.style.color=profit>=0?'var(--accent)':'var(--red)';
+
+  const box=document.getElementById('trade-list');
+  if(!t.length){
+    box.innerHTML='<div style="text-align:center;color:var(--muted);padding:16px 0;font-size:13px;">Aucun trade</div>';
+    return;
+  }
+  box.innerHTML=t.slice(0,50).map(x=>`
+    <div class="t-item">
+      <span class="t-dir ${x.dir.toLowerCase()}">${x.dir==='CALL'?'CALL ▲':'PUT ▼'}</span>
+      <div class="t-meta">${x.entry||'—'}<br>${x.time}</div>
+      <div class="t-meta">conf:${x.conf}%<br><span style="color:${parseFloat(x.profit||0)>=0?'var(--accent)':'var(--red)'};">${parseFloat(x.profit||0)>=0?'+':''}$${x.profit}</span></div>
+      <span class="t-res ${x.result.toLowerCase()}">${x.result}</span>
+    </div>`).join('');
+}
+
+function clearTrades(){
+  APP.trades=[];
+  try{localStorage.removeItem('po_live_trades');}catch(e){}
+  refreshHistoryUI();
+  log('Historique effacé','info');
+}
+
+// ═══════════════════════════════════════════════
+// HELPERS UI
+// ═══════════════════════════════════════════════
+function log(msg,type=''){
+  const box=document.getElementById('log-box');
+  const ts=new Date().toLocaleTimeString();
+  const d=document.createElement('div');
+  d.className='l-'+(type||'');
+  d.textContent='['+ts+'] '+msg;
+  box.appendChild(d);
+  box.scrollTop=box.scrollHeight;
+}
+function wsStatus(msg,type){
+  const el=document.getElementById('ws-status-text');
+  el.textContent=msg;
+  el.style.color=type==='ok'?'var(--accent)':type==='err'?'var(--red)':'var(--blue)';
+  log(msg,type);
+}
+function setDot(state){
+  const d=document.getElementById('ws-dot');
+  d.className='ws-dot'+(state==='live'?' live':state==='connecting'?' connecting':'');
+}
+function updateHdrSub(txt){
+  document.getElementById('hdr-sub').textContent=txt;
+}
+function assetLabel(a){
+  const map={'EURUSD_otc':'EUR/USD OTC','GBPUSD_otc':'GBP/USD OTC',
+    'USDJPY_otc':'USD/JPY OTC','EURGBP_otc':'EUR/GBP OTC',
+    'AUDUSD_otc':'AUD/USD OTC','USDCAD_otc':'USD/CAD OTC',
+    'USDCHF_otc':'USD/CHF OTC','NZDUSD_otc':'NZD/USD OTC',
+    '#BTC_otc':'BTC/USD OTC','#ETH_otc':'ETH/USD OTC',
+    'EURUSD':'EUR/USD Live','GBPUSD':'GBP/USD Live'};
+  return map[a]||a;
+}
+function tfLabel(s){
+  if(s<60) return s+'s';
+  return (s/60)+'min';
+}
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+refreshHistoryUI();
+log('⚡ PO AutoBot LIVE prêt','ok');
+log('→ Va dans CONNEXION et colle ton SSID','info');
+
+// Init ind-grid vide
+document.getElementById('ind-grid').innerHTML=
+  ['RSI','BB','MACD','Stoch','EMA','ATR'].map(k=>`
+    <div class="ind-cell">
+      <div class="ind-name">${k}</div>
+      <div class="ind-icon">⚪</div>
+      <div class="ind-w">w:${k==='ATR'?'0.5':'1.0'}</div>
+    </div>`).join('');
+</script>
+</body>
+</html>
